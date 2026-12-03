@@ -54,8 +54,8 @@
         $(".tags-form-item").initTags({
             name: 'Tags',
             addButtonText: '添加',
-            selected: [@Html.Raw(selected.Any() ? $"'{string.Join("','", selected)}'" : "")],
-            tags: [@Html.Raw(tags.Any() ? $"'{string.Join("','", tags.Select(x => x.Text))}'" : "")],
+            selected: @Json.Serialize(selected),
+            tags: @Json.Serialize(tags.Select(x => x.Text)),
             labelText: '标签'
         });
         $('#ArticleContent').initTinymce({
