@@ -1,5 +1,6 @@
 using HtmlAgilityPack;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Caching.Memory;
 using System.Net;
 using YBlog.Extensions;
 using YBlog.Models.Custom;
@@ -20,7 +21,8 @@ namespace YBlog.Areas.Web.Controllers
         protected ITagService _tagService;
         protected IUserInteractionService _userInteractionService;
         protected ICacheService _cacheService;
-        public ArticlesController(IArticleService articleService, ICategoryService categoryService, ICommentService commentService, ITagService tagService, IUserInteractionService userInteractionService, ICacheService cacheService)
+        protected IMemoryCache _memoryCache;
+        public ArticlesController(IArticleService articleService, ICategoryService categoryService, ICommentService commentService, ITagService tagService, IUserInteractionService userInteractionService, ICacheService cacheService, IMemoryCache memoryCache)
         {
             _articleService = articleService;
             _categoryService = categoryService;
@@ -28,6 +30,7 @@ namespace YBlog.Areas.Web.Controllers
             _tagService = tagService;
             _userInteractionService = userInteractionService;
             _cacheService = cacheService;
+            _memoryCache = memoryCache;
         }
         [HttpGet]
         public async Task<IActionResult> IndexAsync(int? id)
@@ -116,8 +119,21 @@ namespace YBlog.Areas.Web.Controllers
         }
         private void HandleArticleContent(Article item)
         {
+            var cacheKey = $"ArticleContent-{item.Id}";
+            var processed = _memoryCache.Get<ProcessedArticleContent>(cacheKey);
+            if (processed == null || processed.LastModifiedAt != item.LastModifiedAt)
+            {
+                processed = ProcessArticleContent(item);
+                _memoryCache.Set(cacheKey, processed, TimeSpan.FromHours(1));
+            }
+            item.ArticleContent = processed.Content;
+            ViewBag.Summary = processed.Summary;
+        }
+        private static ProcessedArticleContent ProcessArticleContent(Article item)
+        {
             var document = new HtmlDocument();
             document.LoadHtml(item.ArticleContent);
+            var content = item.ArticleContent;
             // Get summary.
             var nodes = document.DocumentNode.SelectNodes("//h2|//h3");
             var summary = new List<SummaryItem>();
@@ -165,10 +181,8 @@ namespace YBlog.Areas.Web.Controllers
                         }
                     }
                 }
-                item.ArticleContent = document.DocumentNode.InnerHtml;
+                content = document.DocumentNode.InnerHtml;
             }
-            ViewBag.Summary = summary;
-
             // Set table class.
             var tableNodes = document.DocumentNode.SelectNodes("//table");
             if (tableNodes != null && tableNodes.Count > 0)
@@ -179,8 +193,20 @@ namespace YBlog.Areas.Web.Controllers
                     tableNode.AddClass("layui-table");
                     tableNode.SetAttributeValue("lay-even", string.Empty);
                 }
-                item.ArticleContent = document.DocumentNode.InnerHtml;
+                content = document.DocumentNode.InnerHtml;
             }
+            return new ProcessedArticleContent()
+            {
+                LastModifiedAt = item.LastModifiedAt,
+                Content = content,
+                Summary = summary
+            };
+        }
+        private sealed class ProcessedArticleContent
+        {
+            public DateTime LastModifiedAt { get; init; }
+            public string Content { get; init; } = string.Empty;
+            public List<SummaryItem> Summary { get; init; } = new();
         }
         [HttpGet]
         public async Task<IActionResult> UserInteractionsAsync(int id)

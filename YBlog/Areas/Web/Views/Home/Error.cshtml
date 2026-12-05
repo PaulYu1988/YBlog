@@ -1,4 +1,7 @@
 ﻿@inject YBlog.Services.ICacheService cacheService
+@{
+    ViewData["Title"] = $"出错了 - {cacheService.GetWebConfigView().SiteName}";
+}
 <h1 style="text-align:center;margin-top:80px;">出错了</h1>
 <p style="text-align:center;margin:20px 0;"><img src="@cacheService.GetAssetsUrl("/assets/images/error.gif")" width="200"></p>
 <div style="max-width:650px;margin:auto;font-size:16px;line-height:32px;padding:0 12px;">
