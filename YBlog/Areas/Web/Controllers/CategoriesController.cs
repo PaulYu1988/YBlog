@@ -37,7 +37,7 @@ namespace YBlog.Areas.Web.Controllers
             {
                 Page = page,
                 CategoryId = id,
-                Status = (int)EnumCommentStatuses.Approved
+                Status = (int)EnumArticleStatuses.Publish
             };
             var items = await _articleService.GetAsync(query);
             ViewBag.Articles = items;

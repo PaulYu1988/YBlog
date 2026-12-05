@@ -32,7 +32,7 @@ namespace YBlog.Services.Implement
             }
             var items = _context.Articles
                 .AsNoTracking()
-                .Where(x => x.IsDeleted == false)
+                .Where(x => x.IsDeleted == false && x.Status == (int)EnumArticleStatuses.Publish)
                 .OrderByDescending(x => x.ReadCount)
                 .Select(x => new Article() { Id = x.Id, Title = x.Title })
                 .Take(take)
