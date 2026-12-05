@@ -87,6 +87,24 @@ app.MapAreaControllerRoute(name: "Web_Tags", areaName: "Web", pattern: "tags/{id
 app.MapAreaControllerRoute(name: "Manage", areaName: "Manage", pattern: "{area}/{controller}/{action}/{id?}", new { area = "Manage", controller = "Home", action = "Index" });
 app.MapAreaControllerRoute(name: "Common", areaName: "Common", pattern: "{area}/{controller}/{action}/{id?}", new { area = "Common", controller = "Home", action = "Index" });
 app.MapAreaControllerRoute(name: "Account", areaName: "Account", pattern: "{area}/{controller}/{action}/{id?}", new { area = "Account", controller = "Home", action = "Index" });
+app.MapGet("/robots.txt", (HttpContext context, ICacheService cacheService) =>
+{
+    var siteAddress = cacheService.GetWebConfigView().SiteAddress;
+    if (string.IsNullOrWhiteSpace(siteAddress))
+    {
+        siteAddress = $"{context.Request.Scheme}://{context.Request.Host}";
+    }
+    var content = $"""
+        User-agent: *
+        Disallow: /manage
+        Disallow: /account
+        Disallow: /install
+        Disallow: /common
+        Disallow: /search
+        Sitemap: {siteAddress.TrimEnd('/')}/sitemap.xml
+        """;
+    return Results.Text(content, "text/plain; charset=utf-8");
+});
 using (var serviceScope = app.Services.CreateScope())
 {
     var services = serviceScope.ServiceProvider;

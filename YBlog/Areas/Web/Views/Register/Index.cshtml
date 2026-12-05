@@ -1,3 +1,7 @@
+@inject YBlog.Services.ICacheService cacheService
+@{
+    ViewData["Title"] = $"注册 - {cacheService.GetWebConfigView().SiteName}";
+}
 @section Scripts {
     <script src="~/js/jquery.form.js" asp-append-version="true"></script>
     <script>

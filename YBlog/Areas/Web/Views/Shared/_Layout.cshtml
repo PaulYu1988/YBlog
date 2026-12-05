@@ -5,6 +5,26 @@
     var metaDescription = ViewData["MetaDescription"]?.ToString();
     var themeMode = Context.Request.GetThemeMode();
     var noIndex = ViewBag.NoIndex as bool?;
+    var controllerName = ViewContext.RouteData.Values["controller"]?.ToString();
+    string? canonicalPath = null;
+    if (string.Equals(controllerName, "Login", StringComparison.OrdinalIgnoreCase))
+    {
+        canonicalPath = "/login";
+    }
+    else if (string.Equals(controllerName, "Register", StringComparison.OrdinalIgnoreCase))
+    {
+        canonicalPath = "/register";
+    }
+    string? canonicalUrl = null;
+    if (canonicalPath != null)
+    {
+        var siteAddress = webConfigs.SiteAddress;
+        if (string.IsNullOrWhiteSpace(siteAddress))
+        {
+            siteAddress = $"{Context.Request.Scheme}://{Context.Request.Host}";
+        }
+        canonicalUrl = siteAddress.TrimEnd('/') + canonicalPath;
+    }
 }
 <!DOCTYPE html>
 <html lang="zh" @Html.Raw(themeMode == EnumThemeModes.Dark ? "class=\"dark\"" : string.Empty)>
@@ -12,6 +32,10 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>@ViewData["Title"]</title>
+    @if (canonicalUrl != null)
+    {
+        <link rel="canonical" href="@canonicalUrl" />
+    }
     @if (noIndex.HasValue && noIndex == true)
     {
         <meta name="robots" content="noindex, follow">
