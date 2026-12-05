@@ -22,7 +22,8 @@ namespace YBlog.Areas.Web.Controllers
         {
             if (!id.HasValue)
             {
-                return Redirect("/");
+                Response.StatusCode = (int)HttpStatusCode.NotFound;
+                return View("~/Areas/Web/Views/Home/404.cshtml");
             }
             var tag = await _tagService.GetByIdAsync(id.Value);
             if (tag == null)

@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Mvc;
+using System.Net;
 using YBlog.Models.Enums;
 using YBlog.Models.Queries;
 using YBlog.Services;
@@ -20,7 +21,8 @@ namespace YBlog.Areas.Web.Controllers
         {
             if (string.IsNullOrWhiteSpace(id))
             {
-                return Redirect("/");
+                Response.StatusCode = (int)HttpStatusCode.NotFound;
+                return View("~/Areas/Web/Views/Home/404.cshtml");
             }
             var query = new ArticlePagedQuery()
             {

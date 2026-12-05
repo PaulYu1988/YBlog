@@ -34,7 +34,8 @@ namespace YBlog.Areas.Web.Controllers
         {
             if (!id.HasValue)
             {
-                return Redirect("/");
+                Response.StatusCode = (int)HttpStatusCode.NotFound;
+                return View("~/Areas/Web/Views/Home/404.cshtml");
             }
             var item = await _articleService.GetByIdAsync(id.Value);
             if (item == null || item.Status != (int)EnumArticleStatuses.Publish)

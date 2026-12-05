@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Mvc;
+using System.Net;
 using YBlog.Models.Enums;
 using YBlog.Models.Queries;
 using YBlog.Services;
@@ -22,12 +23,14 @@ namespace YBlog.Areas.Web.Controllers
         {
             if (!id.HasValue)
             {
-                return Redirect("/");
+                Response.StatusCode = (int)HttpStatusCode.NotFound;
+                return View("~/Areas/Web/Views/Home/404.cshtml");
             }
             var category = await _categoryService.GetByIdAsync(id.Value);
             if (category == null)
             {
-                return Redirect("/");
+                Response.StatusCode = (int)HttpStatusCode.NotFound;
+                return View("~/Areas/Web/Views/Home/404.cshtml");
             }
             ViewBag.Category = category;
             var query = new ArticlePagedQuery()
