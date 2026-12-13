@@ -1,3 +1,4 @@
+using YBlog.Middlewares;
 using YBlog.Models.Database;
 using Microsoft.EntityFrameworkCore;
 using YBlog.Services;
@@ -72,6 +73,7 @@ if (!app.Environment.IsDevelopment())
 app.UseStatusCodePagesWithReExecute("/home/error/{0}");
 // app.UseStatusCodePagesWithRedirects("/home/error/{0}");
 app.UseHttpsRedirection();
+app.UseImageVariants();
 app.UseStaticFiles();
 
 app.UseRouting();

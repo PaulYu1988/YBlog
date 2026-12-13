@@ -10,6 +10,7 @@
 /YBlog/wwwroot/upload
 /YBlog/wwwroot/sitemap.xml
 /YBlog/wwwroot/sitemap.txt
+/YBlog/imagecache
 /YBlog.Models/bin
 /YBlog.Models/obj
 /YBlog.Services/bin

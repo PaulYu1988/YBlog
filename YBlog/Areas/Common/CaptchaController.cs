@@ -1,8 +1,7 @@
 using Microsoft.AspNetCore.Mvc;
 using System.Text;
+using SkiaSharp;
 using YBlog.Models.Enums;
-using ImageMagick;
-using ImageMagick.Drawing;
 
 namespace YBlog.Areas.Common
 {
@@ -21,20 +20,19 @@ namespace YBlog.Areas.Common
             }
             var captcha = myStr.ToString();
             Request.HttpContext.Session.SetString(EnumSessionNames.Captcha.ToString(), captcha);
-            using (var image = new MagickImage(MagickColors.White, 120, 40))
+            using (var bitmap = new SKBitmap(120, 40))
+            using (var canvas = new SKCanvas(bitmap))
+            using (var typeface = SKTypeface.FromFamilyName("Arial") ?? SKTypeface.Default)
+            using (var font = new SKFont(typeface, 26))
+            using (var paint = new SKPaint { Color = SKColors.Black, IsAntialias = true })
             {
-                var draw = new Drawables()
-                .Font("Arial")
-                .FontPointSize(26)
-                .FillColor(MagickColors.Black)
-                .TextAlignment(TextAlignment.Left)
-                .Text(14, 29, captcha);
-                image.Draw(draw);
-                image.Format = MagickFormat.Jpeg;
-                using (var stream = new MemoryStream())
+                canvas.Clear(SKColors.White);
+                canvas.DrawText(captcha, 14, 29, SKTextAlign.Left, font, paint);
+                canvas.Flush();
+                using (var image = SKImage.FromBitmap(bitmap))
+                using (var data = image.Encode(SKEncodedImageFormat.Jpeg, 80))
                 {
-                    image.Write(stream);
-                    return File(stream.ToArray(), "image/jpeg");
+                    return File(data.ToArray(), "image/jpeg");
                 }
             }
         }

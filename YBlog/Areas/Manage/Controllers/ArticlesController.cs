@@ -1,4 +1,5 @@
 ﻿using Microsoft.AspNetCore.Mvc;
+using System.Net;
 using System.Text.RegularExpressions;
 using YBlog.Attributes;
 using YBlog.Extensions;
@@ -7,7 +8,6 @@ using YBlog.Models.Queries;
 using YBlog.Models.Requests;
 using YBlog.Services;
 using Ganss.Xss;
-using ImageMagick;
 
 namespace YBlog.Areas.Manage.Controllers
 {
@@ -15,6 +15,8 @@ namespace YBlog.Areas.Manage.Controllers
     [ManagePostLogin]
     public class ArticlesController : Controller
     {
+        private static readonly Regex ImgSourceRegex = new Regex(@"<img\b[^<>]*?\bsrc[\s\t\r\n]*=[\s\t\r\n]*[""']?[\s\t\r\n]*(?<imgUrl>[^\s\t\r\n""'<>]*)[^<>]*?/?[\s\t\r\n]*>");
+
         protected IWebHostEnvironment _env;
         protected IArticleService _articleService;
         protected ICategoryService _categoryService;
@@ -85,9 +87,16 @@ namespace YBlog.Areas.Manage.Controllers
             htmlSanitizer.AllowedTags.Add("pre");
             htmlSanitizer.AllowedAttributes.Add("class");
             request.ArticleContent = htmlSanitizer.Sanitize(request.ArticleContent ?? string.Empty);
-            if (!await GenerateThumbnailAsync(request))
+            if (HttpContext.Request.Form.Files.Count > 0 || string.IsNullOrWhiteSpace(request.Thumbnail))
             {
-                return this.BadRequest();
+                if (!await GenerateThumbnailAsync(request))
+                {
+                    return this.BadRequest();
+                }
+            }
+            else
+            {
+                request.Thumbnail = this.DecodeHtmlEntities(request.Thumbnail);
             }
             var success = false;
             if (request.Id.HasValue)
@@ -148,12 +157,9 @@ namespace YBlog.Areas.Manage.Controllers
                 var newFileName = $"{DateTime.Now.ToString("HHmmssfff")}{extension}";
                 var path = $"{DateTime.Now.ToString("yyyyMMdd")}";
                 var url = $"/upload/{path}/{newFileName}";
-                var filePath = $"{_env.WebRootPath}\\upload\\{path}";
-                if (!Directory.Exists(filePath))
-                {
-                    Directory.CreateDirectory(filePath);
-                }
-                using (FileStream filestream = System.IO.File.Create($"{filePath}\\{newFileName}"))
+                var filePath = Path.Combine(_env.WebRootPath, "upload", path);
+                Directory.CreateDirectory(filePath);
+                using (FileStream filestream = System.IO.File.Create(Path.Combine(filePath, newFileName)))
                 {
                     await file.CopyToAsync(filestream);
                     filestream.Flush();
@@ -161,77 +167,24 @@ namespace YBlog.Areas.Manage.Controllers
                 request.Thumbnail = url;
             }
             if (!string.IsNullOrWhiteSpace(request.Thumbnail))
-                return true;
-            uint targetWidth = 240;
-            uint targetHeight = 160;
-            uint newWidth = 0;
-            uint newHeight = 0;
-            Regex reg = new Regex(@"<img\b[^<>]*?\bsrc[\s\t\r\n]*=[\s\t\r\n]*[""']?[\s\t\r\n]*(?<imgUrl>[^\s\t\r\n""'<>]*)[^<>]*?/?[\s\t\r\n]*>");
-            MatchCollection ms = reg.Matches(request.ArticleContent ?? string.Empty);
-            if (ms.Count <= 0)
-                return true;
-            foreach (Match m in ms)
             {
-                string firstImg = m.Groups["imgUrl"].Value;
-                string imageUrl = firstImg;
-                using (HttpClient wc = new HttpClient())
+                return true;
+            }
+            var matches = ImgSourceRegex.Matches(request.ArticleContent ?? string.Empty);
+            foreach (Match m in matches)
+            {
+                var imageUrl = WebUtility.HtmlDecode(m.Groups["imgUrl"].Value);
+                // 只接受站内相对路径，外链一律跳过（不下载、不拼参数）
+                if (string.IsNullOrWhiteSpace(imageUrl)
+                    || !imageUrl.StartsWith("/")
+                    || imageUrl.StartsWith("//")
+                    || imageUrl.StartsWith("/\\"))
                 {
-                    if (!(imageUrl.ToLower().StartsWith("http://") || imageUrl.ToLower().StartsWith("https://")))
-                    {
-                        imageUrl = $"{Request.Scheme}://{Request.Host}{imageUrl}";
-                    }
-                    using (var response = await wc.GetAsync(imageUrl))
-                    using (var stream = await response.Content.ReadAsStreamAsync())
-                    using (var image = new MagickImage(stream))
-                    {
-                        bool needCreate = false;
-                        if (image.Width >= targetWidth)
-                        {
-                            newWidth = targetWidth;
-                            newHeight = (targetWidth * image.Height) / image.Width;
-                            if (newHeight >= targetHeight)
-                            {
-                                needCreate = true;
-                            }
-                        }
-                        if (!needCreate)
-                        {
-                            if (image.Height >= targetHeight)
-                            {
-                                newHeight = targetHeight;
-                                newWidth = (targetHeight * image.Width) / image.Height;
-                                if (newWidth >= targetWidth)
-                                {
-                                    needCreate = true;
-                                }
-                            }
-                        }
-
-                        if (needCreate)
-                        {
-                            image.Resize(newWidth, newHeight);
-                            using (var canvas = new MagickImage(MagickColors.Transparent, targetWidth, targetHeight))
-                            {
-                                var offsetX = ((int)targetWidth - (int)newWidth) / 2;
-                                var offsetY = ((int)targetHeight - (int)newHeight) / 2;
-                                canvas.Composite(image, offsetX, offsetY, CompositeOperator.Over);
-                                canvas.Format = MagickFormat.Jpeg;
-                                canvas.Quality = 80;
-                                string guid = Guid.NewGuid().ToString().Replace("-", string.Empty);
-                                string extension = ".jpg";
-                                string date = DateTime.Now.ToString("yyyyMMdd");
-                                string path = $"{_env.WebRootPath}\\upload\\{date}\\";
-                                if (!Directory.Exists(path))
-                                {
-                                    Directory.CreateDirectory(path);
-                                }
-                                canvas.Write(path + guid + extension);
-                                request.Thumbnail = "/upload/" + date + "/" + guid + extension;
-                            }
-                            break;
-                        }
-                    }
+                    continue;
                 }
+                var separator = imageUrl.Contains('?') ? "&" : "?";
+                request.Thumbnail = $"{imageUrl}{separator}width=240&height=160";
+                break;
             }
             return true;
         }

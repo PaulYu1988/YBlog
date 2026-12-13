@@ -61,7 +61,7 @@
         $('#ArticleContent').initTinymce({
             height: 500
         });
-        initUpload('@Model?.Thumbnail');
+        initUpload(@Json.Serialize(Model?.Thumbnail ?? string.Empty));
     </script>
 }
 @if (Model != null)

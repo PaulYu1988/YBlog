@@ -17,7 +17,7 @@
                 defaultUrl: defaultUrl
             });
         }
-        initUpload('@(Model.Avatar)');
+        initUpload(@Json.Serialize(Model.Avatar ?? string.Empty));
         $('form').initForm({
             verify: {
                 Nickname: function (value, elem) {
