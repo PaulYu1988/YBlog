@@ -59,7 +59,8 @@
             labelText: '标签'
         });
         $('#ArticleContent').initTinymce({
-            height: 500
+            height: 500,
+            source: 'Article'
         });
         initUpload(@Json.Serialize(Model?.Thumbnail ?? string.Empty));
     </script>

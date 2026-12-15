@@ -41,6 +41,7 @@ if (mockEnabled)
     builder.Services.AddScoped<ILogService, MockLogService>();
     builder.Services.AddScoped<IStatisticService, MockStatisticService>();
     builder.Services.AddScoped<IUserInteractionService, MockUserInteractionService>();
+    builder.Services.AddScoped<IUploadService, MockUploadService>();
 }
 else
 {
@@ -59,6 +60,7 @@ else
     builder.Services.AddScoped<ILogService, LogService>();
     builder.Services.AddScoped<IStatisticService, StatisticService>();
     builder.Services.AddScoped<IUserInteractionService, UserInteractionService>();
+    builder.Services.AddScoped<IUploadService, UploadService>();
 }
 
 var app = builder.Build();

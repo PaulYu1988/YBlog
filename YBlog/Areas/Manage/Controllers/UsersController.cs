@@ -14,11 +14,13 @@ namespace YBlog.Areas.Manage.Controllers
     {
         protected IUserService _userService;
         protected IOperationService _operationService;
+        protected IUploadService _uploadService;
         protected IWebHostEnvironment _env;
-        public UsersController(IUserService userService, IOperationService operationService, IWebHostEnvironment env)
+        public UsersController(IUserService userService, IOperationService operationService, IUploadService uploadService, IWebHostEnvironment env)
         {
             _userService = userService;
             _operationService = operationService;
+            _uploadService = uploadService;
             _env = env;
         }
         public async Task<IActionResult> IndexAsync(UserPagedQuery query)
@@ -55,32 +57,43 @@ namespace YBlog.Areas.Manage.Controllers
         {
             if (!ModelState.IsValid)
                 return this.BadRequest();
+            var userState = Request.GetUserState();
             if (HttpContext.Request.Form.Files.Count > 0)
             {
                 var file = HttpContext.Request.Form.Files[0];
+                var ip = Request.GetRequestIpAddress();
                 if (!await file.IsValidImageAsync())
                 {
+                    await _uploadService.RecordFailAsync(userState.Id, EnumUploadSources.Avatar, file.FileName, "文件内容不是有效的图片", ip);
                     return this.BadRequest();
                 }
                 var extension = Path.GetExtension(file.FileName).ToLowerInvariant();
                 var newFileName = $"{request.Id}-{DateTime.Now.ToString("HHmmssfff")}{extension}";
                 var url = $"/upload/avatars/{newFileName}";
                 var filePath = $"{_env.WebRootPath}\\upload\\avatars";
-                if (!Directory.Exists(filePath))
+                try
                 {
-                    Directory.CreateDirectory(filePath);
+                    if (!Directory.Exists(filePath))
+                    {
+                        Directory.CreateDirectory(filePath);
+                    }
+                    using (FileStream filestream = System.IO.File.Create($"{filePath}\\{newFileName}"))
+                    {
+                        await file.CopyToAsync(filestream);
+                        filestream.Flush();
+                    }
                 }
-                using (FileStream filestream = System.IO.File.Create($"{filePath}\\{newFileName}"))
+                catch (Exception ex)
                 {
-                    await file.CopyToAsync(filestream);
-                    filestream.Flush();
+                    await _uploadService.RecordFailAsync(userState.Id, EnumUploadSources.Avatar, file.FileName, $"上传失败：{ex.Message}", ip);
+                    return this.InternalServerError();
                 }
+                await _uploadService.RecordSuccessAsync(userState.Id, EnumUploadSources.Avatar, url, ip);
                 request.Avatar = url;
             }
             var result = await _userService.UpdateAsync(request);
             if (result)
             {
-                var userState = Request.GetUserState();
                 await _operationService.CreateAsync(userState.Id, EnumOperationTypes.Update, EnumOperationReferenceTypes.User, request.Id);
                 if (userState.Id == request.Id)
                 {

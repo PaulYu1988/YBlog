@@ -23,7 +23,8 @@ namespace YBlog.Areas.Manage.Controllers
         protected ITagService _tagService;
         protected ICacheService _cacheService;
         protected IOperationService _operationService;
-        public ArticlesController(IWebHostEnvironment env, IArticleService articleService, ICategoryService categoryService, ITagService tagService, ICacheService cacheService, IOperationService operationService)
+        protected IUploadService _uploadService;
+        public ArticlesController(IWebHostEnvironment env, IArticleService articleService, ICategoryService categoryService, ITagService tagService, ICacheService cacheService, IOperationService operationService, IUploadService uploadService)
         {
             _env = env;
             _articleService = articleService;
@@ -31,6 +32,7 @@ namespace YBlog.Areas.Manage.Controllers
             _tagService = tagService;
             _cacheService = cacheService;
             _operationService = operationService;
+            _uploadService = uploadService;
         }
         public async Task<IActionResult> IndexAsync(ArticlePagedQuery query, string orderBy, string orderDirection)
         {
@@ -149,8 +151,12 @@ namespace YBlog.Areas.Manage.Controllers
             if (HttpContext.Request.Form.Files.Count > 0)
             {
                 var file = HttpContext.Request.Form.Files[0];
+                var userState = Request.GetUserState();
+                var userId = userState.IsLogin ? userState.Id : (int?)null;
+                var ip = Request.GetRequestIpAddress();
                 if (!await file.IsValidImageAsync())
                 {
+                    await _uploadService.RecordFailAsync(userId, EnumUploadSources.Article, file.FileName, "文件内容不是有效的图片", ip);
                     return false;
                 }
                 var extension = Path.GetExtension(file.FileName).ToLowerInvariant();
@@ -158,12 +164,21 @@ namespace YBlog.Areas.Manage.Controllers
                 var path = $"{DateTime.Now.ToString("yyyyMMdd")}";
                 var url = $"/upload/{path}/{newFileName}";
                 var filePath = Path.Combine(_env.WebRootPath, "upload", path);
-                Directory.CreateDirectory(filePath);
-                using (FileStream filestream = System.IO.File.Create(Path.Combine(filePath, newFileName)))
+                try
                 {
-                    await file.CopyToAsync(filestream);
-                    filestream.Flush();
+                    Directory.CreateDirectory(filePath);
+                    using (FileStream filestream = System.IO.File.Create(Path.Combine(filePath, newFileName)))
+                    {
+                        await file.CopyToAsync(filestream);
+                        filestream.Flush();
+                    }
                 }
+                catch (Exception ex)
+                {
+                    await _uploadService.RecordFailAsync(userId, EnumUploadSources.Article, file.FileName, $"上传失败：{ex.Message}", ip);
+                    throw;
+                }
+                await _uploadService.RecordSuccessAsync(userId, EnumUploadSources.Article, url, ip);
                 request.Thumbnail = url;
             }
             if (!string.IsNullOrWhiteSpace(request.Thumbnail))

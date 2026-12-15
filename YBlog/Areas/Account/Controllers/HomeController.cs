@@ -12,10 +12,12 @@ namespace YBlog.Areas.Account.Controllers
     public class HomeController : Controller
     {
         protected IUserService _userService;
+        protected IUploadService _uploadService;
         protected IWebHostEnvironment _env;
-        public HomeController(IUserService userService, IWebHostEnvironment env)
+        public HomeController(IUserService userService, IUploadService uploadService, IWebHostEnvironment env)
         {
             _userService = userService;
+            _uploadService = uploadService;
             _env = env;
         }
         [HttpGet]
@@ -51,23 +53,34 @@ namespace YBlog.Areas.Account.Controllers
             if (HttpContext.Request.Form.Files.Count > 0)
             {
                 var file = HttpContext.Request.Form.Files[0];
+                var ip = Request.GetRequestIpAddress();
                 if (!await file.IsValidImageAsync())
                 {
+                    await _uploadService.RecordFailAsync(userState.Id, EnumUploadSources.Avatar, file.FileName, "文件内容不是有效的图片", ip);
                     return this.BadRequest();
                 }
                 var extension = Path.GetExtension(file.FileName).ToLowerInvariant();
                 var newFileName = $"{request.Id}-{DateTime.Now.ToString("HHmmssfff")}{extension}";
                 var url = $"/upload/avatars/{newFileName}";
                 var filePath = $"{_env.WebRootPath}\\upload\\avatars";
-                if (!Directory.Exists(filePath))
+                try
                 {
-                    Directory.CreateDirectory(filePath);
+                    if (!Directory.Exists(filePath))
+                    {
+                        Directory.CreateDirectory(filePath);
+                    }
+                    using (FileStream filestream = System.IO.File.Create($"{filePath}\\{newFileName}"))
+                    {
+                        await file.CopyToAsync(filestream);
+                        filestream.Flush();
+                    }
                 }
-                using (FileStream filestream = System.IO.File.Create($"{filePath}\\{newFileName}"))
+                catch (Exception ex)
                 {
-                    await file.CopyToAsync(filestream);
-                    filestream.Flush();
+                    await _uploadService.RecordFailAsync(userState.Id, EnumUploadSources.Avatar, file.FileName, $"上传失败：{ex.Message}", ip);
+                    return this.InternalServerError();
                 }
+                await _uploadService.RecordSuccessAsync(userState.Id, EnumUploadSources.Avatar, url, ip);
                 request.Avatar = url;
             }
             request.Type = null;

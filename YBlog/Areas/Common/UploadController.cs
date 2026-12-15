@@ -1,5 +1,7 @@
 using Microsoft.AspNetCore.Mvc;
 using YBlog.Extensions;
+using YBlog.Models.Enums;
+using YBlog.Services;
 
 namespace YBlog.Areas.Common.Controllers
 {
@@ -7,32 +9,47 @@ namespace YBlog.Areas.Common.Controllers
     public class UploadController : Controller
     {
         protected IWebHostEnvironment _env;
-        public UploadController(IWebHostEnvironment env)
+        protected IUploadService _uploadService;
+        public UploadController(IWebHostEnvironment env, IUploadService uploadService)
         {
             _env = env;
+            _uploadService = uploadService;
         }
         [HttpPost]
-        public async Task<IActionResult> IndexAsync()
+        public async Task<IActionResult> IndexAsync(string? source)
         {
+            var uploadSource = Enum.TryParse<EnumUploadSources>(source, true, out var parsedSource) && Enum.IsDefined(typeof(EnumUploadSources), parsedSource)
+                ? parsedSource
+                : EnumUploadSources.Article;
+            var ip = Request.GetRequestIpAddress();
             var userState = Request.GetUserState();
             if (!userState.IsLogin)
+            {
+                await _uploadService.RecordFailAsync(null, uploadSource, null, "未登录或登录已过期", ip);
                 return this.Unauthorized();
-            if (userState.Type == Models.Enums.EnumUserTypes.Common)
+            }
+            if (userState.Type == EnumUserTypes.Common)
+            {
+                await _uploadService.RecordFailAsync(userState.Id, uploadSource, null, "普通用户无法上传图片", ip);
                 return this.Forbid();
+            }
             if (!Request.Form.Files.Any())
             {
+                await _uploadService.RecordFailAsync(userState.Id, uploadSource, null, "未选择上传文件", ip);
                 return this.BadRequest();
             }
             var file = Request.Form.Files[0];
             var extension = Path.GetExtension(file.FileName);
             if (string.IsNullOrWhiteSpace(extension))
             {
+                await _uploadService.RecordFailAsync(userState.Id, uploadSource, file.FileName, "无法获取文件扩展名", ip);
                 return this.BadRequest();
             }
             extension = extension.ToLower();
             var allowedExtensions = new string[] { ".jpg", ".jpeg", ".png", ".gif", ".bmp" };
             if (!allowedExtensions.Contains(extension))
             {
+                await _uploadService.RecordFailAsync(userState.Id, uploadSource, file.FileName, $"不支持的文件类型：{extension}", ip);
                 return this.BadRequest();
             }
             try
@@ -41,8 +58,9 @@ namespace YBlog.Areas.Common.Controllers
                 {
                     file.CopyTo(memoryStream);
                     var bytes = memoryStream.ToArray();
-                    if (!IsImage(bytes))
+                    if (bytes.Length < 8 || !IsImage(bytes))
                     {
+                        await _uploadService.RecordFailAsync(userState.Id, uploadSource, file.FileName, "文件内容不是有效的图片", ip);
                         return this.BadRequest();
                     }
                 }
@@ -59,10 +77,12 @@ namespace YBlog.Areas.Common.Controllers
                     await file.CopyToAsync(filestream);
                     filestream.Flush();
                 }
+                await _uploadService.RecordSuccessAsync(userState.Id, uploadSource, url, ip);
                 return this.Success(new { location = url });
             }
-            catch
+            catch (Exception ex)
             {
+                await _uploadService.RecordFailAsync(userState.Id, uploadSource, file.FileName, $"上传失败：{ex.Message}", ip);
                 return this.InternalServerError();
             }
         }

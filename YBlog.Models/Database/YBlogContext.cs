@@ -45,6 +45,8 @@ public partial class YBlogContext : DbContext
 
     public virtual DbSet<UserInteraction> UserInteractions { get; set; }
 
+    public virtual DbSet<Upload> Uploads { get; set; }
+
     public virtual DbSet<WebConfig> WebConfigs { get; set; }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
@@ -226,6 +228,18 @@ public partial class YBlogContext : DbContext
             entity.Property(e => e.LastModifiedAt)
                 .HasDefaultValueSql("(getdate())")
                 .HasColumnType("datetime");
+        });
+
+        modelBuilder.Entity<Upload>(entity =>
+        {
+            entity.Property(e => e.CreatedAt)
+                .HasDefaultValueSql("(getdate())")
+                .HasColumnType("datetime");
+            entity.Property(e => e.Ip).HasMaxLength(100);
+            entity.Property(e => e.LastModifiedAt)
+                .HasDefaultValueSql("(getdate())")
+                .HasColumnType("datetime");
+            entity.Property(e => e.Path).HasMaxLength(300);
         });
 
         modelBuilder.Entity<WebConfig>(entity =>

@@ -2,8 +2,11 @@
     $.fn.initTinymce = function (options) {
         var settings = $.extend({
             height: 500,
-            images_upload_url: '/common/upload'
+            source: 'Article'
         }, options);
+        if (!settings.images_upload_url) {
+            settings.images_upload_url = '/common/upload?source=' + encodeURIComponent(settings.source);
+        }
 
         return this.each(function () {
             tinymce.init({

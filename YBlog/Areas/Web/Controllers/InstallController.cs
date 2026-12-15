@@ -483,6 +483,22 @@ CREATE TABLE [dbo].[UserCredentials](
 )WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON) ON [PRIMARY]
 ) ON [PRIMARY]
 
+CREATE TABLE [dbo].[Uploads](
+	[Id] [int] IDENTITY(1,1) NOT NULL,
+	[UserId] [int] NULL,
+	[Path] [nvarchar](300) NULL,
+	[Source] [int] NOT NULL,
+	[Status] [int] NOT NULL,
+	[CreatedAt] [datetime] NOT NULL CONSTRAINT [DF_Uploads_CreatedAt]  DEFAULT (getdate()),
+	[LastModifiedAt] [datetime] NOT NULL CONSTRAINT [DF_Uploads_LastModifiedAt]  DEFAULT (getdate()),
+	[Remark] [nvarchar](max) NULL,
+	[Ip] [nvarchar](100) NULL,
+ CONSTRAINT [PK_Uploads] PRIMARY KEY CLUSTERED 
+(
+	[Id] ASC
+)WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON) ON [PRIMARY]
+) ON [PRIMARY] TEXTIMAGE_ON [PRIMARY]
+
 CREATE TABLE [dbo].[Users](
 	[Id] [int] IDENTITY(1,1) NOT NULL,
 	[Type] [int] NOT NULL,

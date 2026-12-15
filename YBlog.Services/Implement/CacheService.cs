@@ -206,6 +206,12 @@ namespace YBlog.Services.Implement
                 Icon = "layui-icon-survey",
                 Url = "/manage/logs"
             });
+            siteManage.Items.Add(new ManageMenuItem()
+            {
+                Text = "上传记录",
+                Icon = "layui-icon-upload-drag",
+                Url = "/manage/uploads"
+            });
             items.Add(siteManage);
             var contentManage = new ManageMenu()
             {

@@ -1,0 +1,128 @@
+@{
+    var query = ViewBag.Query as UploadPagedQuery;
+}
+@model List<Upload>
+@section Scripts {
+    <script src="~/js/jquery.delete.js" asp-append-version="true"></script>
+    <script>
+        $('.btn-delete').delete({
+            path: '/manage/uploads'
+        });
+    </script>
+}
+<div class="layui-card">
+    <div class="layui-card-header">
+        <span class="layui-breadcrumb">
+            <a href="">控制台</a>
+            <a href="">站点管理</a>
+            <a><cite>上传记录</cite></a>
+        </span>
+    </div>
+    <div class="layui-card-body">
+        <form class="layui-form layui-row layui-col-space16">
+            <div class="layui-col-sm3">
+                <input type="text" name="UserId" placeholder="用户ID" class="layui-input" value="@query?.UserId">
+            </div>
+            <div class="layui-col-sm3">
+                <select name="Source">
+                    <option value="">来源</option>
+                    @foreach (EnumUploadSources item in Enum.GetValues(typeof(EnumUploadSources)))
+                    {
+                        if (query?.Source == (int)item)
+                        {
+                            <option value="@((int)item)" selected>@item.GetDescription()</option>
+                        }
+                        else
+                        {
+                            <option value="@((int)item)">@item.GetDescription()</option>
+                        }
+                    }
+                </select>
+            </div>
+            <div class="layui-col-sm3">
+                <select name="Status">
+                    <option value="">状态</option>
+                    @foreach (EnumUploadStatuses item in Enum.GetValues(typeof(EnumUploadStatuses)))
+                    {
+                        if (query?.Status == (int)item)
+                        {
+                            <option value="@((int)item)" selected>@item.GetDescription()</option>
+                        }
+                        else
+                        {
+                            <option value="@((int)item)">@item.GetDescription()</option>
+                        }
+                    }
+                </select>
+            </div>
+            <div class="layui-col-sm3">
+                <input type="text" name="Path" placeholder="文件路径" class="layui-input" value="@query?.Path">
+            </div>
+            <div class="layui-col-sm3">
+                <input type="text" name="Ip" placeholder="IP" class="layui-input" value="@query?.Ip">
+            </div>
+            <div class="layui-btn-container">
+                <button class="layui-btn layui-btn-primary" lay-submit><i class="layui-icon layui-icon-search"> 查询</i></button>
+            </div>
+        </form>
+        @if (Model != null && Model.Any())
+        {
+            <table class="layui-table" lay-even>
+                <thead>
+                    <tr>
+                        <th>#</th>
+                        <th>用户</th>
+                        <th>来源</th>
+                        <th>状态</th>
+                        <th>文件路径</th>
+                        <th>IP</th>
+                        <th>备注</th>
+                        <th>上传时间</th>
+                        <th>操作</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var item in Model)
+                    {
+                        <tr>
+                            <td>@item.Id</td>
+                            <td>@(item.UserId.HasValue ? item.UserId.Value.ToString() : "未登录")</td>
+                            <td>@(((EnumUploadSources)item.Source).GetDescription())</td>
+                            <td>
+                                @if (item.Status == (int)EnumUploadStatuses.Success)
+                                {
+                                    <span class="layui-font-green">@(((EnumUploadStatuses)item.Status).GetDescription())</span>
+                                }
+                                else
+                                {
+                                    <span class="layui-font-red">@(((EnumUploadStatuses)item.Status).GetDescription())</span>
+                                }
+                            </td>
+                            <td>
+                                @if (!string.IsNullOrWhiteSpace(item.Path) && (item.Path.StartsWith("/") || item.Path.StartsWith("http", StringComparison.OrdinalIgnoreCase)))
+                                {
+                                    <a href="@item.Path" target="_blank">@item.Path</a>
+                                }
+                                else
+                                {
+                                    @item.Path
+                                }
+                            </td>
+                            <td>@item.Ip</td>
+                            <td>@item.Remark</td>
+                            <td>@item.CreatedAt.ToDateTimeString("yyyy-MM-dd HH:mm:ss fff")</td>
+                            <td>
+                                <a data-id="@item.Id" class="layui-btn layui-bg-red layui-btn-xs btn-delete">删除</a>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+            <partial name="_Pagination" />
+        }
+        else
+        {
+            <partial name="_None" />
+        }
+    </div>
+</div>
