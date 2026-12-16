@@ -3,6 +3,7 @@
     var category = ViewBag.Category as Category;
     var comments = ViewBag.Comments as List<CommentView>;
     var tags = ViewBag.Tags as List<Tag>;
+    var isBot = (ViewBag.IsBot as bool?) ?? false;
 }
 @model Article
 @section Styles {
@@ -32,7 +33,10 @@
             hasCaptcha: true
         });
         renderUserInteractions(@(Model.Id));
-        readCount(@(Model.Id));
+        @if (!isBot)
+        {
+            <text>readCount(@(Model.Id));</text>
+        }
     </script>
 }
 <div class="layui-row layui-col-space15">

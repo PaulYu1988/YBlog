@@ -67,6 +67,7 @@ namespace YBlog.Areas.Web.Controllers
             {
                 await _articleService.RecordBotAsync(item.Id);
             }
+            ViewBag.IsBot = isBot;
             return View(item);
         }
         [HttpPost]
