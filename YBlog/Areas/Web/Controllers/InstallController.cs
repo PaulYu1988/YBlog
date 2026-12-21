@@ -633,6 +633,7 @@ VALUES
 (N'Mistral AI 训练爬虫', N'MistralAI-Training', 2),
 (N'Meta AI 外部数据采集', N'meta-externalagent', 2),
 (N'Meta 外部数据抓取器', N'meta-externalfetcher', 2),
+(N'Meta 网页索引爬虫', N'meta-webindexer', 2),
 (N'Google AI 数据使用标识', N'Google-Extended', 2),
 (N'Apple AI 数据使用标识', N'Applebot-Extended', 2),
 (N'IBM Watson 爬虫', N'IBM-Watson', 2),
