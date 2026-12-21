@@ -21,6 +21,7 @@ namespace YBlog.Services.Implement
             if (result)
             {
                 userCredential.UserId = user.Id;
+                userCredential.Password = PasswordHasher.Hash(userCredential.Password);
                 _context.UserCredentials.Add(userCredential);
                 result = await _context.SaveChangesAsync() > 0;
             }
@@ -59,21 +60,26 @@ namespace YBlog.Services.Implement
 
         public async Task<UserCredential?> LoginAsync(LoginRequest request, string token)
         {
-            var userCredential = await _context.UserCredentials.FirstOrDefaultAsync(x => x.Username == request.Username && x.Password == request.Password);
-            if (userCredential != null)
+            var userCredential = await _context.UserCredentials.FirstOrDefaultAsync(x => x.Username == request.Username);
+            if (userCredential == null || !PasswordHasher.Verify(userCredential.Password, request.Password ?? string.Empty, out var needsRehash))
             {
-                if (request.StayLogin)
-                {
-                    userCredential.Token = token;
-                    userCredential.TokenExpirationTime = DateTime.Now.AddDays(30);
-                }
-                else
-                {
-                    userCredential.Token = string.Empty;
-                    userCredential.TokenExpirationTime = DateTime.Now;
-                }
-                await _context.SaveChangesAsync();
+                return null;
             }
+            if (needsRehash)
+            {
+                userCredential.Password = PasswordHasher.Hash(request.Password ?? string.Empty);
+            }
+            if (request.StayLogin)
+            {
+                userCredential.Token = token;
+                userCredential.TokenExpirationTime = DateTime.Now.AddDays(30);
+            }
+            else
+            {
+                userCredential.Token = string.Empty;
+                userCredential.TokenExpirationTime = DateTime.Now;
+            }
+            await _context.SaveChangesAsync();
             return userCredential;
         }
 
@@ -117,7 +123,7 @@ namespace YBlog.Services.Implement
             var curr = await _context.UserCredentials.FirstOrDefaultAsync(x => x.UserId == id);
             if (curr != null)
             {
-                curr.Password = password;
+                curr.Password = PasswordHasher.Hash(password);
                 curr.LastModifiedAt = DateTime.Now;
                 result = (await _context.SaveChangesAsync()) > 0;
             }

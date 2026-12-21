@@ -214,7 +214,7 @@ public partial class YBlogContext : DbContext
             entity.Property(e => e.LastModifiedAt)
                 .HasDefaultValueSql("(getdate())")
                 .HasColumnType("datetime");
-            entity.Property(e => e.Password).HasMaxLength(50);
+            entity.Property(e => e.Password).HasMaxLength(100);
             entity.Property(e => e.Token).HasMaxLength(50);
             entity.Property(e => e.TokenExpirationTime).HasColumnType("datetime");
             entity.Property(e => e.Username).HasMaxLength(50);

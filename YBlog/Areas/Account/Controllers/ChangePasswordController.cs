@@ -3,6 +3,7 @@ using YBlog.Attributes;
 using YBlog.Extensions;
 using YBlog.Models.Requests;
 using YBlog.Services;
+using YBlog.Services.Extensions;
 using YBlog.Models.Enums;
 
 namespace YBlog.Areas.Account.Controllers
@@ -27,9 +28,9 @@ namespace YBlog.Areas.Account.Controllers
                 return this.BadRequest();
             var userState = Request.GetUserState();
             var userCredential = await _userService.GetUserCredentialByUserId(userState.Id);
-            if (userCredential?.Password != request.Password.ToMD5())
+            if (userCredential == null || !PasswordHasher.Verify(userCredential.Password, request.Password ?? string.Empty, out _))
                 return this.Error(EnumErrorCodes.IncorrectPassword);
-            var result = await _userService.ChangePasswordAsync(userState.Id, request.NewPassword.ToMD5());
+            var result = await _userService.ChangePasswordAsync(userState.Id, request.NewPassword ?? string.Empty);
             if (!result)
             {
                 return this.InternalServerError();

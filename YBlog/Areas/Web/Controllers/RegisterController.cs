@@ -49,7 +49,7 @@ namespace YBlog.Areas.Web.Controllers
             var token = Guid.NewGuid().ToString();
             var userCredential = new UserCredential()
             {
-                Password = request.Password.ToMD5(),
+                Password = request.Password ?? string.Empty,
                 Token = token.ToMD5(),
                 TokenExpirationTime = DateTime.Now.AddDays(30),
                 Username = request.Username

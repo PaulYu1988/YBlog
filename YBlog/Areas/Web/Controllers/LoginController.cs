@@ -41,7 +41,6 @@ namespace YBlog.Areas.Web.Controllers
             {
                 return this.Error(EnumErrorCodes.CaptchaError);
             }
-            request.Password = request.Password.ToMD5();
             var token = Guid.NewGuid().ToString();
             var userCredential = await _userService.LoginAsync(request, token.ToMD5());
             if (userCredential == null)

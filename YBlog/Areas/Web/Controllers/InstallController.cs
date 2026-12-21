@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using YBlog.Extensions;
 using YBlog.Models.Database;
 using YBlog.Models.Enums;
+using YBlog.Services.Extensions;
 
 namespace YBlog.Areas.Web.Controllers
 {
@@ -69,7 +70,7 @@ namespace YBlog.Areas.Web.Controllers
                 var userCredential = new UserCredential()
                 {
                     UserId = user.Id,
-                    Password = request.Password.ToMD5(),
+                    Password = PasswordHasher.Hash(request.Password ?? string.Empty),
                     Username = request.Username ?? string.Empty
                 };
                 _context.UserCredentials.Add(userCredential);
@@ -471,7 +472,7 @@ CREATE TABLE [dbo].[Tags](
 CREATE TABLE [dbo].[UserCredentials](
 	[Id] [int] IDENTITY(1,1) NOT NULL,
 	[Username] [nvarchar](50) NOT NULL,
-	[Password] [nvarchar](50) NOT NULL,
+	[Password] [nvarchar](100) NOT NULL,
 	[UserId] [int] NOT NULL,
 	[Token] [nvarchar](50) NULL,
 	[TokenExpirationTime] [datetime] NULL,
