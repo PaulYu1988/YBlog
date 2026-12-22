@@ -1,3 +1,5 @@
+using System.Text.Encodings.Web;
+using System.Text.Unicode;
 using YBlog.Middlewares;
 using YBlog.Models.Database;
 using Microsoft.EntityFrameworkCore;
@@ -62,6 +64,7 @@ else
     builder.Services.AddScoped<IUserInteractionService, UserInteractionService>();
     builder.Services.AddScoped<IUploadService, UploadService>();
 }
+builder.Services.AddSingleton(HtmlEncoder.Create(UnicodeRanges.All));
 
 var app = builder.Build();
 app.UseSession();
