@@ -17,8 +17,20 @@ namespace YBlog.Areas.Web.Controllers
             _userService = userService;
         }
         [HttpGet]
-        public IActionResult Index()
+        public IActionResult Index(string? from)
         {
+            if (!string.IsNullOrWhiteSpace(from))
+            {
+                var safeFrom = Request.ToSafeLocalPath(from);
+                if (!string.IsNullOrWhiteSpace(safeFrom))
+                {
+                    Request.HttpContext.Session.SetString(EnumSessionNames.From.ToString(), safeFrom);
+                }
+                else
+                {
+                    Request.HttpContext.Session.Remove(EnumSessionNames.From.ToString());
+                }
+            }
             return View();
         }
         [HttpPost]
@@ -80,7 +92,7 @@ namespace YBlog.Areas.Web.Controllers
                     Path = "/"
                 });
             }
-            var from = Request.HttpContext.Session.GetString(EnumSessionNames.From.ToString());
+            var from = Request.ToSafeLocalPath(Request.HttpContext.Session.GetString(EnumSessionNames.From.ToString()));
             if (!string.IsNullOrWhiteSpace(from))
                 Request.HttpContext.Session.SetString(EnumSessionNames.From.ToString(), string.Empty);
             return this.Success(new { from });

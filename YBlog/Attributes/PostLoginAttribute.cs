@@ -27,7 +27,8 @@ namespace YBlog.Attributes
                 }
                 else
                 {
-                    context.Result = new RedirectResult($"/login?from={context.HttpContext.Request.GetEncodedUrl()}");
+                    var from = Uri.EscapeDataString(context.HttpContext.Request.GetEncodedPathAndQuery());
+                    context.Result = new RedirectResult($"/login?from={from}");
                 }
             }
         }

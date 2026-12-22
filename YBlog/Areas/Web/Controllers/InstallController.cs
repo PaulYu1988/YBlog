@@ -1,5 +1,7 @@
 ﻿using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using System.ComponentModel.DataAnnotations;
+using System.Net;
 using YBlog.Extensions;
 using YBlog.Models.Database;
 using YBlog.Models.Enums;
@@ -10,6 +12,8 @@ namespace YBlog.Areas.Web.Controllers
     [Area("Web")]
     public class InstallController : Controller
     {
+        private static readonly object InstallLock = new object();
+        private static bool _installedInProcess;
         protected YBlogContext _context;
         protected IConfiguration _configuration;
         protected IWebHostEnvironment _env;
@@ -38,9 +42,24 @@ namespace YBlog.Areas.Web.Controllers
         [HttpPost]
         public IActionResult Index(InstallRequest request)
         {
+            if (!ModelState.IsValid)
+            {
+                return this.BadRequest();
+            }
+            lock (InstallLock)
+            {
+                if (_installedInProcess || _configuration.GetValue<bool?>("Installed") == true)
+                {
+                    return this.BadRequest();
+                }
+                return Install(request);
+            }
+        }
+        private IActionResult Install(InstallRequest request)
+        {
             try
             {
-                var filePath = _env.ContentRootPath + "\\appsettings.json";
+                var filePath = Path.Combine(_env.ContentRootPath, "appsettings.json");
                 var currAppSettings = System.IO.File.ReadAllText(filePath);
                 try
                 {
@@ -172,7 +191,7 @@ namespace YBlog.Areas.Web.Controllers
                 {
                     Name = "版权信息",
                     ConfigKey = "Copyright",
-                    ConfigValue = "<div class=\"layui-text\"><div style=\"text-align: center;\">Copyright © 2024 <a href=\"/\">" + request.SiteName + "</a> <a href=\"/sitemap.xml\">网站地图</a><br>Power by <a href=\"https://www.y617.com\">YBlog</a></div></div>"
+                    ConfigValue = "<div class=\"layui-text\"><div style=\"text-align: center;\">Copyright © 2024 <a href=\"/\">" + WebUtility.HtmlEncode(request.SiteName ?? string.Empty) + "</a> <a href=\"/sitemap.xml\">网站地图</a><br>Power by <a href=\"https://www.y617.com\">YBlog</a></div></div>"
                 };
                 _context.WebConfigs.Add(copyright);
                 var email = new WebConfig()
@@ -241,6 +260,7 @@ namespace YBlog.Areas.Web.Controllers
                 {
                     sw.Write(newAppSettings);
                 }
+                _installedInProcess = true;
                 return this.Success();
             }
             catch (Exception ex)
@@ -254,11 +274,24 @@ namespace YBlog.Areas.Web.Controllers
     }
     public class InstallRequest
     {
+        [Required]
+        [StringLength(100)]
         public string? SiteName { get; set; }
+        [Required]
+        [StringLength(200)]
         public string? SiteAddress { get; set; }
+        [Required]
+        [StringLength(16, MinimumLength = 8, ErrorMessage = "最小长度8，最大长度16")]
         public string? Username { get; set; }
+        [Required]
+        [StringLength(12, MinimumLength = 4, ErrorMessage = "最小长度4，最大长度12")]
         public string? Nickname { get; set; }
+        [Required]
+        [StringLength(16, MinimumLength = 8, ErrorMessage = "最小长度8，最大长度16")]
         public string? Password { get; set; }
+        [Required]
+        [EmailAddress]
+        [StringLength(100)]
         public string? Email { get; set; }
     }
 

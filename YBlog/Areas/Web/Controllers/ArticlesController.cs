@@ -40,7 +40,7 @@ namespace YBlog.Areas.Web.Controllers
                 Response.StatusCode = (int)HttpStatusCode.NotFound;
                 return View("~/Areas/Web/Views/Home/404.cshtml");
             }
-            var item = await _articleService.GetByIdAsync(id.Value);
+            var item = await _articleService.GetByIdAsync(id.Value, tracking: false);
             if (item == null || item.Status != (int)EnumArticleStatuses.Publish)
             {
                 Response.StatusCode = (int)HttpStatusCode.NotFound;
@@ -227,7 +227,7 @@ namespace YBlog.Areas.Web.Controllers
             if (!request.Type.HasValue || !request.ArticleId.HasValue)
                 return this.BadRequest();
             var type = (int)request.Type.Value;
-            var article = await _articleService.GetByIdAsync(request.ArticleId.Value);
+            var article = await _articleService.GetByIdAsync(request.ArticleId.Value, tracking: false);
             if (article == null)
                 return this.BadRequest();
             var userInteractions = await _userInteractionService.GetAsync(new UserInteractionPagedQuery()

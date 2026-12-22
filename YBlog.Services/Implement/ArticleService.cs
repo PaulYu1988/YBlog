@@ -135,9 +135,14 @@ namespace YBlog.Services.Implement
             return items;
         }
 
-        public Task<Article?> GetByIdAsync(int id)
+        public Task<Article?> GetByIdAsync(int id, bool tracking = true)
         {
-            return _context.Articles.FirstOrDefaultAsync(x => x.Id == id && x.IsDeleted == false);
+            var query = _context.Articles.Where(x => x.Id == id && x.IsDeleted == false);
+            if (!tracking)
+            {
+                query = query.AsNoTracking();
+            }
+            return query.FirstOrDefaultAsync();
         }
 
         public Task<List<Article>> GetByIdsAsync(int[] ids)

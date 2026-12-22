@@ -7,7 +7,7 @@ namespace YBlog.Services
     public interface IArticleService
     {
         Task<List<Article>> GetAsync(ArticlePagedQuery query);
-        Task<Article?> GetByIdAsync(int id);
+        Task<Article?> GetByIdAsync(int id, bool tracking = true);
         Task<List<Article>> GetByIdsAsync(int[] ids);
         Task<bool> CreateAsync(ArticleRequest request, int userId);
         Task<bool> DeleteByIdAsync(int id);

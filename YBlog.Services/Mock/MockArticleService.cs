@@ -42,7 +42,7 @@ namespace YBlog.Services.Mock
             return Task.FromResult(items);
         }
 
-        public Task<Article?> GetByIdAsync(int id)
+        public Task<Article?> GetByIdAsync(int id, bool tracking = true)
         {
             var item = GetMockList().FirstOrDefault(x => x.Id == id);
             return Task.FromResult(item);

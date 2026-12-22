@@ -22,16 +22,9 @@ namespace YBlog.Areas.Web.Controllers
             }
             Request.HttpContext.Session.Clear();
             Request.HttpContext.Response.Cookies.Delete(EnumCookieNames.Token.ToString());
-            var headers = Request.GetTypedHeaders();
-            if (headers != null)
-            {
-                var referer = headers.Referer;
-                if (referer != null)
-                {
-                    return Redirect(referer.ToString());
-                }
-            }
-            return Redirect("/");
+            var referer = Request.GetTypedHeaders()?.Referer;
+            var target = Request.ToSafeLocalPath(referer?.OriginalString);
+            return Redirect(target ?? "/");
         }
     }
 }

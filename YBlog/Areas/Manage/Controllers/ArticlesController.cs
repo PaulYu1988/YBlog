@@ -59,7 +59,7 @@ namespace YBlog.Areas.Manage.Controllers
             var article = new ArticleRequest();
             if (id.HasValue)
             {
-                var item = await _articleService.GetByIdAsync(id.Value);
+                var item = await _articleService.GetByIdAsync(id.Value, tracking: false);
                 if (item != null)
                 {
                     article.ArticleContent = item.ArticleContent;
@@ -130,7 +130,7 @@ namespace YBlog.Areas.Manage.Controllers
         [HttpDelete]
         public async Task<IActionResult> IndexAsync(int id)
         {
-            var curr = await _articleService.GetByIdAsync(id);
+            var curr = await _articleService.GetByIdAsync(id, tracking: false);
             if (curr == null)
             {
                 return this.NotFound();

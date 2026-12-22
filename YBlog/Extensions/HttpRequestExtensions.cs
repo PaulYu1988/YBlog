@@ -1,3 +1,4 @@
+using Microsoft.EntityFrameworkCore;
 using YBlog.Models.Custom;
 using YBlog.Models.Database;
 using YBlog.Models.Enums;
@@ -32,14 +33,44 @@ namespace YBlog.Extensions
         }
         public static UserState GetUserState(this HttpRequest httpRequest)
         {
+            var config = httpRequest.HttpContext.RequestServices.GetService<IConfiguration>();
+            var mockEnabled = config != null && config.GetValue<bool>("MockEnabled");
             var userState = httpRequest.HttpContext.Session.Get<UserState>(EnumSessionNames.UserState.ToString());
             if (userState != null)
             {
+                if (mockEnabled)
+                {
+                    return userState;
+                }
+                var context = httpRequest.HttpContext.RequestServices.GetService<YBlogContext>();
+                if (context != null)
+                {
+                    var user = context.Users.AsNoTracking().FirstOrDefault(x => x.Id == userState.Id);
+                    if (user == null || user.Status == (int)EnumUserStatuses.Disabled)
+                    {
+                        httpRequest.HttpContext.Session.Remove(EnumSessionNames.UserState.ToString());
+                        return new UserState();
+                    }
+                    var type = (EnumUserTypes)user.Type;
+                    var status = (EnumUserStatuses)user.Status;
+                    if (userState.Type != type
+                        || userState.Status != status
+                        || userState.Nickname != user.Nickname
+                        || userState.Avatar != user.Avatar
+                        || userState.Email != user.Email)
+                    {
+                        userState.Type = type;
+                        userState.Status = status;
+                        userState.Nickname = user.Nickname;
+                        userState.Avatar = user.Avatar;
+                        userState.Email = user.Email;
+                        httpRequest.HttpContext.Session.Set(EnumSessionNames.UserState.ToString(), userState);
+                    }
+                }
                 return userState;
             }
             userState = new UserState();
-            var config = httpRequest.HttpContext.RequestServices.GetService<IConfiguration>();
-            if (config != null && config.GetValue<bool>("MockEnabled"))
+            if (mockEnabled)
             {
                 userState.IsLogin = true;
                 userState.Id = 1;
@@ -93,15 +124,22 @@ namespace YBlog.Extensions
             var userState = httpRequest.HttpContext.Session.Get<UserState>(EnumSessionNames.UserState.ToString());
             if (userState != null)
             {
+                var config = httpRequest.HttpContext.RequestServices.GetService<IConfiguration>();
+                if (config != null && config.GetValue<bool>("MockEnabled"))
+                {
+                    return;
+                }
                 var context = httpRequest.HttpContext.RequestServices.GetService<YBlogContext>();
                 if (context != null)
                 {
-                    var user = context.Users.FirstOrDefault(x => x.Id == userState.Id);
+                    var user = context.Users.AsNoTracking().FirstOrDefault(x => x.Id == userState.Id);
                     if (user != null)
                     {
                         userState.Avatar = user.Avatar;
                         userState.Nickname = user.Nickname;
                         userState.Email = user.Email;
+                        userState.Type = (EnumUserTypes)user.Type;
+                        userState.Status = (EnumUserStatuses)user.Status;
                         httpRequest.HttpContext.Session.Set(EnumSessionNames.UserState.ToString(), userState);
                     }
                 }

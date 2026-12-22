@@ -16,7 +16,8 @@ namespace YBlog.Attributes
         {
             var userState = context.HttpContext.Request.GetUserState();
             if (!userState.IsLogin
-                || (userState.Type == Models.Enums.EnumUserTypes.Common))
+                || userState.Status != Models.Enums.EnumUserStatuses.Enabled
+                || userState.Type != Models.Enums.EnumUserTypes.Admin)
             {
                 if (context.HttpContext.Request.IsAjax())
                 {
