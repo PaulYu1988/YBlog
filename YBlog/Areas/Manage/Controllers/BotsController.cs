@@ -14,11 +14,13 @@ namespace YBlog.Areas.Manage.Controllers
     public class BotsController : Controller
     {
         protected IBotService _botService;
+        protected ICacheService _cacheService;
         protected IOperationService _operationService;
 
-        public BotsController(IBotService botService, IOperationService operationService)
+        public BotsController(IBotService botService, ICacheService cacheService, IOperationService operationService)
         {
             _botService = botService;
+            _cacheService = cacheService;
             _operationService = operationService;
         }
 
@@ -80,6 +82,10 @@ namespace YBlog.Areas.Manage.Controllers
                     await _operationService.CreateAsync(userState.Id, EnumOperationTypes.Create, EnumOperationReferenceTypes.Bot, request.Id, request.Name);
                 }
             }
+            if (result)
+            {
+                _cacheService.Clear(EnumCacheNames.Bots);
+            }
             return result ? this.Success(new { request.Id }) : this.InternalServerError();
         }
 
@@ -94,6 +100,7 @@ namespace YBlog.Areas.Manage.Controllers
             var result = await _botService.DeleteByIdAsync(id);
             if (result)
             {
+                _cacheService.Clear(EnumCacheNames.Bots);
                 var userState = Request.GetUserState();
                 await _operationService.CreateAsync(userState.Id, EnumOperationTypes.Delete, EnumOperationReferenceTypes.Bot, id, item.Name);
                 return this.Success();

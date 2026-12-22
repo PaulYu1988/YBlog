@@ -1,5 +1,6 @@
 ﻿using Microsoft.EntityFrameworkCore;
 using YBlog.Models.Database;
+using YBlog.Models.Enums;
 using YBlog.Models.Queries;
 using YBlog.Models.Requests;
 using YBlog.Services.Extensions;
@@ -64,6 +65,16 @@ namespace YBlog.Services.Implement
             if (userCredential == null || !PasswordHasher.Verify(userCredential.Password, request.Password ?? string.Empty, out var needsRehash))
             {
                 return null;
+            }
+            var user = await _context.Users.FirstOrDefaultAsync(x => x.Id == userCredential.UserId);
+            if (user == null)
+            {
+                return null;
+            }
+            // 禁用用户不做任何写入（不重算密码哈希、不签发 token），交由调用方返回禁用提示
+            if (user.Status == (int)EnumUserStatuses.Disabled)
+            {
+                return userCredential;
             }
             if (needsRehash)
             {

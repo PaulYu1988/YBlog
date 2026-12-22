@@ -9,8 +9,15 @@ namespace YBlog.Services.Extensions
         {
             var totalCount = await queryable.CountAsync();
             query.TotalCount = totalCount;
-            query.PageCount = totalCount % query.PageSize == 0 ? totalCount / query.PageSize : (totalCount / query.PageSize + 1);
-            return await queryable.Skip(((query.Page ?? 1) - 1) * query.PageSize).Take(query.PageSize).ToListAsync();
+            var pageSize = query.PageSize;
+            query.PageCount = totalCount % pageSize == 0 ? totalCount / pageSize : (totalCount / pageSize + 1);
+            var page = query.Page ?? 1;
+            var skip = (long)(page - 1) * pageSize;
+            if (skip >= totalCount)
+            {
+                return new List<T>();
+            }
+            return await queryable.Skip((int)skip).Take(pageSize).ToListAsync();
         }
     }
 }

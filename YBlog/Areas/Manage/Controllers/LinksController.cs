@@ -97,6 +97,7 @@ namespace YBlog.Areas.Manage.Controllers
             var result = await _linkService.DeleteByIdAsync(id);
             if (result)
             {
+                _cacheService.Clear(EnumCacheNames.Links);
                 var userState = Request.GetUserState();
                 await _operationService.CreateAsync(userState.Id, EnumOperationTypes.Delete, EnumOperationReferenceTypes.Link, id, $"{curr.Text} {curr.Url}");
                 return this.Success();

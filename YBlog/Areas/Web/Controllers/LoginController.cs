@@ -52,7 +52,7 @@ namespace YBlog.Areas.Web.Controllers
             {
                 return this.Error(EnumErrorCodes.IncorrectAccountOrPassword);
             }
-            var user = await _userService.UpdateLastLoginedAtAsync(userCredential.UserId);
+            var user = await _userService.GetByIdAsync(userCredential.UserId);
             if (user == null)
             {
                 return this.InternalServerError();
@@ -60,6 +60,11 @@ namespace YBlog.Areas.Web.Controllers
             if (user.Status == (int)EnumUserStatuses.Disabled)
             {
                 return this.Error(EnumErrorCodes.UserIsDisabled);
+            }
+            user = await _userService.UpdateLastLoginedAtAsync(userCredential.UserId);
+            if (user == null)
+            {
+                return this.InternalServerError();
             }
             var userState = new UserState()
             {

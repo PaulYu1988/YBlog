@@ -8,7 +8,7 @@
         {
             get
             {
-                if (!_page.HasValue)
+                if (!_page.HasValue || _page.Value < 1)
                 {
                     _page = 1;
                 }
@@ -23,7 +23,7 @@
         {
             get
             {
-                if (!_pageSize.HasValue)
+                if (!_pageSize.HasValue || _pageSize.Value < 1)
                 {
                     _pageSize = 20;
                 }
@@ -34,7 +34,7 @@
         public int TotalCount { get; set; }
         public void SetPageSize(int pageSize)
         {
-            _pageSize = pageSize;
+            _pageSize = pageSize > 0 ? pageSize : 20;
         }
     }
 }
