@@ -13,6 +13,7 @@ namespace YBlog.Areas.Manage.Controllers
     {
         protected IWebHostEnvironment _env;
         protected IOperationService _operationService;
+        private static readonly SemaphoreSlim ClearThumbnailCacheLock = new(1, 1);
         public FilesController(IWebHostEnvironment env, IOperationService operationService)
         {
             _env = env;
@@ -105,6 +106,49 @@ namespace YBlog.Areas.Manage.Controllers
             else
             {
                 return this.NotFound();
+            }
+        }
+
+        [HttpPost]
+        public async Task<IActionResult> ClearThumbnailCacheAsync()
+        {
+            if (!await ClearThumbnailCacheLock.WaitAsync(0))
+            {
+                Response.StatusCode = StatusCodes.Status409Conflict;
+                return Json(new
+                {
+                    Message = "正在清理缩略图缓存，请稍候"
+                });
+            }
+            try
+            {
+                var cachePath = Path.Combine(_env.ContentRootPath, "imagecache");
+                long totalBytes = 0;
+                if (Directory.Exists(cachePath))
+                {
+                    foreach (var file in Directory.EnumerateFiles(cachePath, "*", SearchOption.AllDirectories))
+                    {
+                        totalBytes += new FileInfo(file).Length;
+                    }
+                    Directory.Delete(cachePath, true);
+                    Directory.CreateDirectory(cachePath);
+                }
+                var sizeMB = Math.Round(totalBytes / 1024d / 1024d, 2);
+                return this.Success(new
+                {
+                    SizeMB = sizeMB
+                });
+            }
+            catch (Exception ex)
+            {
+                return this.InternalServerError(new
+                {
+                    ex.Message
+                });
+            }
+            finally
+            {
+                ClearThumbnailCacheLock.Release();
             }
         }
 

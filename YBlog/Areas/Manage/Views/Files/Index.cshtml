@@ -18,6 +18,29 @@
         function dbClickFile(urlPath) {
             window.open(urlPath, '_blank');
         }
+        $('#btn-clear-thumbnail-cache').on('click', function () {
+            var btn = this;
+            if (btn.disabled) {
+                return;
+            }
+            btn.disabled = true;
+            btn.classList.add('layui-btn-disabled');
+            $.ajax({
+                type: 'POST',
+                url: '/manage/files/clearthumbnailcache',
+                dataType: 'json',
+                success: function (result) {
+                    layui.layer.msg('清理完成！共清理' + result.sizeMB + 'MB空间。', { icon: 1 });
+                },
+                error: function (response) {
+                    layui.layer.msg(response.responseJSON?.message || '清理失败', { icon: 2 });
+                },
+                complete: function () {
+                    btn.disabled = false;
+                    btn.classList.remove('layui-btn-disabled');
+                }
+            });
+        });
     </script>
     <script src="~/js/jquery.delete.js" asp-append-version="true"></script>
     <script>
@@ -42,6 +65,7 @@
             <div class="layui-btn-container">
                 <button class="layui-btn layui-btn-primary" lay-submit>进入目录</i></button>
                 <button type="button" class="layui-btn layui-btn-primary" onclick="dbClickDirectory('@WebUtility.UrlEncode(ViewBag.Parent)')"><i class="layui-icon layui-icon-return"> 返回上级</i></button>
+                <button type="button" id="btn-clear-thumbnail-cache" class="layui-btn layui-btn-danger"><i class="layui-icon layui-icon-delete"></i> 清理缩略图缓存</button>
             </div>
         </form>
         @if (exists == true)
